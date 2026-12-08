@@ -1,0 +1,103 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function roomDoc(roomId) { return get(/databases/$(database)/documents/rooms/$(roomId)); }
+    function isMember(roomId) {
+      return signedIn() && roomDoc(roomId).data.memberUids.hasAny([request.auth.uid]);
+    }
+    function isRoomMemberAfter(roomId) {
+      return signedIn() && getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.memberUids.hasAny([request.auth.uid]);
+    }
+
+    match /users/{uid} {
+      allow read, create, update: if signedIn() && request.auth.uid == uid;
+      allow delete: if false;
+    }
+
+    match /roomInvites/{codeHash} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.roomId is string
+        && getAfter(/databases/$(database)/documents/rooms/$(request.resource.data.roomId)).data.ownerId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /rooms/{roomId} {
+      // Room ID dibuat acak. Get diperlukan saat proses join; daftar room tidak pernah dibuka.
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.memberUids == [request.auth.uid]
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 40;
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids'])
+        && resource.data.memberUids.size() == 1
+        && request.resource.data.memberUids.size() == 2
+        && request.resource.data.memberUids.hasAll(resource.data.memberUids)
+        && request.resource.data.memberUids.hasAny([request.auth.uid])
+        && !resource.data.memberUids.hasAny([request.auth.uid])
+        && getAfter(/databases/$(database)/documents/rooms/$(roomId)/joinRequests/$(request.auth.uid)).data.roomId == roomId;
+      allow delete: if false;
+
+      match /joinRequests/{uid} {
+        allow create: if signedIn() && uid == request.auth.uid
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.roomId == roomId
+          && request.resource.data.inviteHash is string
+          && get(/databases/$(database)/documents/roomInvites/$(request.resource.data.inviteHash)).data.roomId == roomId;
+        allow read, update, delete: if false;
+      }
+
+      match /members/{uid} {
+        allow read: if isMember(roomId);
+        allow create: if signedIn() && uid == request.auth.uid && isRoomMemberAfter(roomId)
+          && request.resource.data.displayName is string
+          && request.resource.data.displayName.size() > 0
+          && request.resource.data.displayName.size() <= 24;
+        allow update, delete: if false;
+      }
+
+      match /journal/{entryId} {
+        allow read: if isMember(roomId);
+        allow create: if isMember(roomId) && request.resource.data.userId == request.auth.uid;
+        allow update, delete: if isMember(roomId) && resource.data.userId == request.auth.uid;
+      }
+
+      match /cards/{cardId} {
+        allow read: if isMember(roomId);
+        allow create: if isMember(roomId) && request.resource.data.userId == request.auth.uid;
+        allow update, delete: if isMember(roomId);
+      }
+
+      match /assets/{assetId} {
+        allow read: if isMember(roomId);
+        allow create: if isMember(roomId) && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.dataUrl is string
+          && request.resource.data.dataUrl.size() <= 700000;
+        allow update, delete: if false;
+      }
+
+      match /letters/{letterId} {
+        allow read: if isMember(roomId);
+        allow create: if isMember(roomId) && request.resource.data.userId == request.auth.uid;
+        allow update, delete: if false;
+        match /sealedContent/{contentId} {
+          allow get: if isMember(roomId)
+            && request.time >= get(/databases/$(database)/documents/rooms/$(roomId)/letters/$(letterId)).data.unlockAt;
+          allow list: if false;
+          allow create: if isMember(roomId)
+            && getAfter(/databases/$(database)/documents/rooms/$(roomId)/letters/$(letterId)).data.userId == request.auth.uid
+            && contentId == 'body'
+            && request.resource.data.body is string
+            && request.resource.data.body.size() <= 12000;
+          allow update, delete: if false;
+        }
+      }
+    }
+  }
+}

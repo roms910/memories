@@ -1,43 +1,74 @@
-# The Memory's — Private Couple Journal
+# The Memory's — Firebase Edition
 
-Starter project mobile-first untuk dua orang: private room, journal, kartu kreatif, foto, dan surat dengan jadwal buka.
+Aplikasi web mobile-first untuk ruang privat dua orang, jurnal bersama, editor kartu, foto, dan surat terjadwal. Frontend tetap HTML/CSS/JavaScript tanpa proses build.
 
-## Isi proyek
-- `index.html` — struktur halaman
-- `styles.css` — desain Soft Romantic responsif
-- `app.js` — autentikasi, room, journal, editor kartu, surat
-- `config.js` — konfigurasi Supabase
-- `supabase/schema.sql` — tabel, RPC, RLS, dan bucket Storage
+## Fitur yang tersedia pada versi ini
+- Firebase Authentication: daftar, masuk, dan keluar menggunakan email/password.
+- Private room: buat room dan bagikan kode 8 karakter; maksimal dua anggota.
+- Journal bersama dengan sinkronisasi Firestore realtime.
+- Card studio: teks, foto, stiker, bentuk, warna, pilihan font, ukuran, rotasi, efek, layer, preview, dan ekspor PNG.
+- Foto dikompres menjadi WebP, maksimal sisi 1200 px, lalu disimpan sebagai dokumen aset privat Firestore.
+- Secret letters: metadata surat dapat dilihat anggota room, tetapi dokumen isi surat baru dapat dibaca Firestore setelah waktu `unlockAt`.
+- Firestore Security Rules membatasi akses berdasarkan anggota room.
 
-## Menjalankan
-1. Buat project di https://supabase.com.
-2. Buka **SQL Editor** pada project Supabase.
-3. Salin seluruh isi `supabase/schema.sql`, lalu jalankan.
-4. Buka **Project Settings → API**. Salin Project URL dan anon/public key.
-5. Isi `SUPABASE_URL` dan `SUPABASE_ANON_KEY` di `config.js`.
-6. Jalankan folder ini melalui web server statis atau deploy ke Vercel/Netlify.
-   Jangan membuka `index.html` langsung dengan `file://` untuk penggunaan normal.
-7. Buat akun dengan email dan password. Jika konfirmasi email aktif, verifikasi email terlebih dahulu.
-8. Pengguna pertama membuat room dan membagikan kode. Pengguna kedua daftar/login, lalu gabung memakai kode itu.
+## Setup Firebase (tanpa upgrade Blaze)
+1. Buka https://console.firebase.google.com/ lalu buat project.
+2. Di **Authentication → Sign-in method**, aktifkan **Email/Password**.
+3. Di **Firestore Database**, buat database dalam **Production mode**.
+4. Buka **Project settings → General → Your apps → Web app**. Daftarkan aplikasi Web dan salin konfigurasi `apiKey`, `authDomain`, `projectId`, dan `appId`.
+5. Isi nilai tersebut di `config.js`. Jangan memasukkan service-account JSON atau private key ke frontend.
+6. Di **Firestore → Rules**, tempel isi `firestore.rules`, lalu klik Publish.
+7. Untuk hosting, pasang Firebase CLI di komputer/lingkungan yang mendukung Node.js, jalankan `firebase login`, `firebase use --add`, lalu `firebase deploy`.
 
-## Deploy cepat ke Vercel
-- Buat repository GitHub, unggah isi folder ini.
-- Import repository di Vercel sebagai project.
-- Framework preset: **Other**; Build command dan Output Directory dikosongkan (root project).
-- Deploy.
+### Menjalankan lokal dari Android
+Folder harus dibuka melalui HTTP server, bukan `file://`. Contoh di Termux dari folder proyek:
 
-## Catatan penting
-- Gunakan hanya Supabase **anon/public key** di frontend. Jangan pernah menaruh `service_role` key.
-- Room dibatasi dua akun melalui RPC database.
-- RLS membatasi data room kepada anggota room.
-- Upload foto memakai bucket `memory-assets`. Starter ini menggunakan URL publik agar foto dapat ditampilkan pada kartu.
-- Pengaturan waktu surat pada versi starter adalah penguncian tampilan di UI, bukan enkripsi kriptografis. Isi surat masih dapat dibaca anggota room yang memeriksa database/API. Jangan gunakan untuk rahasia yang membutuhkan kerahasiaan kuat sebelum waktu pembukaan.
-- Editor mendukung teks, foto, stiker, bentuk, warna latar, font pilihan, ukuran, rotasi, efek sederhana, layer, preview, dan ekspor PNG.
-- Layout lipat dua saat ini berupa panduan garis lipatan pada kanvas. Animasi lipat 3D dan editor dua panel penuh dapat dikembangkan pada iterasi berikutnya.
-- Font yang disediakan adalah pilihan awal dari Google Fonts, bukan ratusan font. Stiker juga berupa koleksi awal emoji.
-- Realtime menyegarkan daftar journal, kartu, dan surat saat ada perubahan. Kolaborasi mengedit satu kartu secara bersamaan belum memakai presence/locking.
+```sh
+python -m http.server 8080
+```
 
-## Troubleshooting
-- Jika muncul `Database belum siap`, pastikan schema sudah dijalankan di project Supabase yang sama dengan URL/key di config.
-- Jika daftar akun tidak langsung masuk, periksa email konfirmasi dan pengaturan Authentication → Providers → Email.
-- Untuk uji lokal, gunakan extension Live Server atau server statis sederhana.
+Buka `http://127.0.0.1:8080` di browser HP. Untuk deploy Hosting, gunakan Firebase CLI dari lingkungan Node.js yang mendukung instalasi CLI.
+
+## Struktur Firestore
+
+```text
+users/{uid}
+roomInvites/{sha256-code}
+rooms/{roomId}
+  members/{uid}
+  joinRequests/{uid} (bukti join sementara)
+  journal/{entryId}
+  cards/{cardId}
+  assets/{assetId}
+  letters/{letterId}
+    sealedContent/body
+```
+
+Kode undangan mentah disimpan pada profil pemilik room agar tidak ditampilkan kepada orang yang hanya mengetahui ID room. Koleksi `roomInvites` hanya mengizinkan `get` dokumen berdasarkan hash dan tidak mengizinkan listing.
+
+## Batasan penting paket gratis
+- Jangan aktifkan Firebase Storage; pada kebijakan saat ini, Cloud Storage memerlukan paket Blaze.
+- Jangan menambahkan Cloud Functions atau layanan berbayar tanpa memeriksa ketentuan paket.
+- Firestore memiliki kuota gratis dan batas ukuran dokumen 1 MiB. Foto dikompres dan disimpan terpisah dengan batas data URL 700.000 karakter per aset. Hindari menyimpan banyak foto besar.
+- Firebase Spark bukan layanan tanpa batas. Jika kuota produk terlampaui, akses produk dapat dihentikan sampai kuota reset.
+- Hosting Firebase memiliki kuota gratis, bukan tanpa batas.
+- Email/password dipilih agar tidak bergantung pada SMS berbayar.
+
+## Catatan keamanan dan perilaku
+- Room ID acak dan koleksi room tidak dapat di-list. Pengguna yang sudah login perlu membaca dokumen room saat bergabung menggunakan kode.
+- Maksimal dua anggota dijaga melalui array `memberUids` pada dokumen room dan aturan update Firestore.
+- Isi surat disimpan di subkoleksi terpisah. Rules menolak pembacaan sampai `request.time >= unlockAt`; ini bukan sekadar menyembunyikan teks di antarmuka.
+- Jangan menganggap aplikasi ini sebagai brankas untuk informasi yang sangat sensitif. Pemilik proyek Firebase tetap mengendalikan proyek dan aturan backend.
+- Editor lipat dua masih berupa panduan lipatan, belum animasi 3D. Belum ada kolaborasi mengedit satu kanvas secara bersamaan, undo/redo, crop interaktif, atau ratusan font/stiker.
+- Perubahan kartu tersimpan saat tombol **Simpan** ditekan. Aset foto yang diunggah tetapi tidak dipakai dapat tertinggal di Firestore; penghapusan aset otomatis belum disediakan.
+
+## Deploy Firebase Hosting
+File `firebase.json` sudah disediakan. Dari direktori proyek yang sama:
+
+```sh
+firebase login
+firebase use --add
+firebase deploy
+```
+
+Pilih project Firebase yang benar saat `firebase use --add`. Pastikan `config.js` sudah diisi sebelum deploy.

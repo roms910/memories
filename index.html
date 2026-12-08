@@ -9,7 +9,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&family=Playfair+Display:wght@400;600;700&family=Caveat:wght@400;600;700&family=Pacifico&family=Quicksand:wght@400;500;600;700&family=Great+Vibes&family=Libre+Baskerville:wght@400;700&family=Manrope:wght@400;500;600;700&family=Sacramento&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -23,8 +25,8 @@
 
   <main>
     <section id="setupNotice" class="setup-notice hidden">
-      <b>Supabase belum dikonfigurasi.</b>
-      <span>Buka <code>config.js</code>, lalu isi Project URL dan anon key dari dashboard Supabase.</span>
+      <b>Firebase belum dikonfigurasi.</b>
+      <span>Buka <code>config.js</code>, lalu isi konfigurasi aplikasi Web dari Firebase Console.</span>
     </section>
 
     <section id="authView" class="auth-layout">
