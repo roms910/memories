@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f8f1e9">
+  <title>The Memory's — our little place</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&family=Playfair+Display:wght@400;600;700&family=Caveat:wght@400;600;700&family=Pacifico&family=Quicksand:wght@400;500;600;700&family=Great+Vibes&family=Libre+Baskerville:wght@400;700&family=Manrope:wght@400;500;600;700&family=Sacramento&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <header class="topbar">
+    <a class="brand" href="#"><span class="brand-mark">♡</span><span>The Memory's<small>our little place</small></span></a>
+    <div class="top-actions">
+      <span id="connectionPill" class="status-pill"><i></i> Belum terhubung</span>
+      <button id="signOutBtn" class="icon-btn hidden" title="Keluar">↗</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="setupNotice" class="setup-notice hidden">
+      <b>Supabase belum dikonfigurasi.</b>
+      <span>Buka <code>config.js</code>, lalu isi Project URL dan anon key dari dashboard Supabase.</span>
+    </section>
+
+    <section id="authView" class="auth-layout">
+      <div class="hero-copy">
+        <span class="eyebrow">A PRIVATE SPACE FOR TWO</span>
+        <h1>Some moments<br>deserve <em>their own place.</em></h1>
+        <p>Sebuah ruang kecil untuk menyimpan cerita, membuat kartu, dan merawat kenangan bersama.</p>
+        <div class="hero-note"><span>✦</span> made for your little universe</div>
+      </div>
+      <div class="paper-card auth-card">
+        <div class="card-topline"><span>WELCOME HOME</span><span>♡</span></div>
+        <h2>Let's keep<br>the memories.</h2>
+        <p class="muted">Masuk atau buat akun untuk memulai ruang kalian.</p>
+        <form id="authForm">
+          <label>Email<input id="emailInput" type="email" placeholder="nama@email.com" required autocomplete="email"></label>
+          <label>Password<input id="passwordInput" type="password" placeholder="Minimal 6 karakter" minlength="6" required autocomplete="current-password"></label>
+          <button class="primary-btn full" id="authSubmit" type="submit">Masuk ke ruang kami <span>→</span></button>
+        </form>
+        <button id="toggleAuth" class="text-btn">Belum punya akun? <b>Daftar</b></button>
+        <p id="authMessage" class="form-message" aria-live="polite"></p>
+        <div class="auth-foot">PRIVATE · PERSONAL · JUST THE TWO OF YOU</div>
+      </div>
+    </section>
+
+    <section id="roomView" class="hidden">
+      <div class="welcome-row">
+        <div><span class="eyebrow">YOUR SHARED SPACE</span><h1 id="roomHeading">Our little world <span>♡</span></h1><p id="roomSub" class="muted">Semua cerita kecil kalian, tersimpan di sini.</p></div>
+        <div class="room-code-box"><small>ROOM CODE</small><strong id="roomCodeDisplay">--------</strong><button id="copyRoomCode" class="text-btn">Salin kode ↗</button></div>
+      </div>
+      <div id="noRoomPanel" class="room-gate paper-card">
+        <div class="gate-intro"><div class="gate-illustration">✉</div><h2>Mulai ruang kalian.</h2><p>Buat ruang pribadi atau masuk menggunakan kode undangan dari pasangan.</p></div>
+        <div class="gate-actions">
+          <form id="createRoomForm" class="gate-form"><h3>Buat room baru</h3><label>Nama room<input id="newRoomName" maxlength="40" placeholder="Our Little World" required></label><label>Nama panggilanmu<input id="newDisplayName" maxlength="24" placeholder="Aku" required></label><button class="primary-btn full">Buat private room →</button></form>
+          <div class="gate-divider"><span>OR</span></div>
+          <form id="joinRoomForm" class="gate-form"><h3>Gabung room</h3><label>Kode rahasia<input id="joinCode" maxlength="12" placeholder="ABCD1234" required autocapitalize="characters"></label><label>Nama panggilanmu<input id="joinDisplayName" maxlength="24" placeholder="Aku" required></label><button class="secondary-btn full">Gabung ke room ↗</button></form>
+        </div>
+      </div>
+
+      <div id="workspace" class="hidden">
+        <nav class="workspace-tabs">
+          <button class="tab active" data-tab="journal">♡ Journal</button>
+          <button class="tab" data-tab="cards">✧ Card studio</button>
+          <button class="tab" data-tab="letters">✉ Secret letters</button>
+          <button class="tab" data-tab="settings">⚙ Room</button>
+        </nav>
+        <section id="journalPanel" class="tab-panel">
+          <div class="section-heading"><div><span class="eyebrow">LITTLE THINGS MATTER</span><h2>Our journal</h2><p class="muted">Tulis hal-hal kecil yang ingin kalian ingat.</p></div><button id="newNoteBtn" class="primary-btn">+ Tulis catatan</button></div>
+          <form id="noteForm" class="note-composer hidden paper-card"><input id="noteTitle" placeholder="Judul kecil..." maxlength="80"><textarea id="noteBody" placeholder="Ceritakan harimu, hal lucu, atau sesuatu yang ingin kamu simpan..."></textarea><div class="composer-actions"><button type="button" id="cancelNote" class="text-btn">Batal</button><button class="primary-btn">Simpan catatan</button></div></form>
+          <div id="notesGrid" class="notes-grid"><div class="empty-state">Belum ada catatan. Mulai dengan satu cerita kecil ♡</div></div>
+        </section>
+
+        <section id="cardsPanel" class="tab-panel hidden">
+          <div class="section-heading"><div><span class="eyebrow">MAKE SOMETHING MEANINGFUL</span><h2>Card studio</h2><p class="muted">Buat kartu ucapan dengan caramu sendiri.</p></div><button id="createCardBtn" class="primary-btn">+ Kartu baru</button></div>
+          <div id="cardList" class="card-list"><div class="empty-state">Kartu yang kalian buat akan muncul di sini.</div></div>
+          <div id="editorWrap" class="editor-wrap hidden">
+            <div class="editor-head"><button id="backToCards" class="text-btn">← Semua kartu</button><input id="cardTitleInput" value="A little note for you" aria-label="Judul kartu"><div class="editor-head-actions"><button id="saveCardBtn" class="primary-btn">Simpan</button></div></div>
+            <div class="editor-layout">
+              <aside class="tool-panel">
+                <div class="tool-tabs"><button class="tool-tab active" data-tool="add">Tambah</button><button class="tool-tab" data-tool="style">Gaya</button></div>
+                <div id="addTools" class="tool-content">
+                  <button id="addTextBtn" class="tool-button">＋ Tambah teks</button>
+                  <label class="tool-button upload-button">▧ Tambah foto<input id="imageUpload" type="file" accept="image/*" multiple hidden></label>
+                  <div class="tool-label">STIKER</div><div id="stickerTray" class="sticker-tray"></div>
+                  <div class="tool-label">BENTUK</div><div class="shape-tray"><button data-shape="circle">●</button><button data-shape="square">■</button><button data-shape="heart">♥</button><button data-shape="star">✦</button></div>
+                  <div class="tool-label">LAYOUT KARTU</div><div class="fold-options"><button class="fold-option selected" data-fold="single">Satu sisi</button><button class="fold-option" data-fold="fold">Lipat dua</button></div>
+                </div>
+                <div id="styleTools" class="tool-content hidden">
+                  <label class="property-label">Warna latar<input id="bgColor" type="color" value="#fffaf5"></label>
+                  <label class="property-label">Warna objek<input id="objectColor" type="color" value="#8b5965"></label>
+                  <label class="property-label">Font<select id="fontSelect"><option>DM Sans</option><option>Playfair Display</option><option>DM Serif Display</option><option>Caveat</option><option>Pacifico</option><option>Quicksand</option><option>Great Vibes</option><option>Libre Baskerville</option><option>Manrope</option><option>Sacramento</option></select></label>
+                  <label class="property-label">Ukuran teks<input id="fontSize" type="range" min="12" max="64" value="28"></label>
+                  <label class="property-label">Rotasi<input id="rotation" type="range" min="-25" max="25" value="0"></label>
+                  <label class="property-label">Efek<select id="effectSelect"><option value="none">Normal</option><option value="shadow">Soft shadow</option><option value="glow">Soft glow</option><option value="outline">Outline</option></select></label>
+                  <button id="deleteObjectBtn" class="danger-btn">Hapus objek terpilih</button>
+                </div>
+              </aside>
+              <div class="canvas-stage">
+                <div class="canvas-hint">Pilih objek untuk mengedit · Geser untuk memindahkan</div>
+                <div id="cardCanvas" class="card-canvas" tabindex="0"><div class="canvas-empty-hint">Your canvas, your story ♡<small>Tambahkan teks, foto, atau stiker</small></div></div>
+                <div class="canvas-bottom"><button id="previewCardBtn" class="secondary-btn">Lihat preview ↗</button><button id="downloadCardBtn" class="secondary-btn">Unduh PNG ↓</button></div>
+              </div>
+              <aside class="layers-panel"><div class="tool-label">LAYERS</div><div id="layersList" class="layers-list"><small>Belum ada objek</small></div><div class="layer-help">Tip: sentuh objek di kanvas untuk memilihnya, lalu ubah gaya di panel kiri.</div></aside>
+            </div>
+          </div>
+        </section>
+
+        <section id="lettersPanel" class="tab-panel hidden">
+          <div class="section-heading"><div><span class="eyebrow">A MESSAGE FOR LATER</span><h2>Secret letters</h2><p class="muted">Tulis pesan dan tentukan kapan pesan itu boleh dibuka.</p></div><button id="newLetterBtn" class="primary-btn">+ Surat baru</button></div>
+          <form id="letterForm" class="letter-form paper-card hidden"><input id="letterTitle" placeholder="Judul surat" maxlength="80" required><textarea id="letterBody" placeholder="Tulis pesan untuk masa depan..." required></textarea><label>Boleh dibuka pada<input id="letterUnlock" type="datetime-local" required></label><button class="primary-btn">Simpan surat terkunci</button></form>
+          <div id="lettersGrid" class="notes-grid"><div class="empty-state">Surat rahasia kalian akan tersimpan di sini.</div></div>
+        </section>
+
+        <section id="settingsPanel" class="tab-panel hidden">
+          <div class="section-heading"><div><span class="eyebrow">YOUR LITTLE UNIVERSE</span><h2>Room settings</h2><p class="muted">Kelola ruang pribadi kalian.</p></div></div>
+          <div class="settings-card paper-card"><div><small>ROOM NAME</small><h3 id="settingsRoomName">—</h3></div><div><small>INVITATION CODE</small><h3 id="settingsRoomCode">—</h3></div><div><small>MEMBERS</small><div id="memberList" class="member-list"></div></div><p class="muted tiny">Kode room bersifat rahasia. Bagikan hanya kepada orang yang ingin kamu undang.</p></div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+  <div id="previewModal" class="modal hidden"><div class="modal-backdrop"></div><div class="modal-box"><button id="closePreview" class="modal-close">×</button><div id="previewContent"></div></div></div>
+  <footer>THE MEMORY'S <span>♡</span> A LITTLE PLACE TO KEEP YOUR MOMENTS</footer>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
